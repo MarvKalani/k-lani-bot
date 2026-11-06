@@ -19,9 +19,9 @@ try
         }));
         return 0;
     }
-    if (args.Length == 3 && args[0] == "notices")
+    if (args.Length is 3 or 4 && args[0] == "notices")
     {
-        WriteRuntimeNotices(args[1], args[2]);
+        WriteRuntimeNotices(args[1], args[2], args.Length == 4 ? args[3] : "linux-x64");
         return 0;
     }
     if (args.Length == 4 && args[0] == "trust")
@@ -95,10 +95,11 @@ try
         return 0;
     }
     Console.Error.WriteLine(
-        "Commands: verify-candidate candidate profile assessment source-commit; notices project-assets output; trust reviewer-id "
-        + "public-key output; record evidence-directory step-id exit-code commit log-file; assess candidate profile evidence-directory "
-        + "output; approve candidate profile assessment private-key output reviewer-id valid-days; verify candidate profile assessment "
-        + "approval trusted-reviewer source-commit");
+        "Commands: verify-candidate candidate profile assessment source-commit; notices project-assets output [runtime-identifier]; "
+        + "trust reviewer-id public-key output; record evidence-directory step-id exit-code commit log-file; "
+        + "assess candidate profile evidence-directory output; "
+        + "approve candidate profile assessment private-key output reviewer-id valid-days; "
+        + "verify candidate profile assessment approval trusted-reviewer source-commit");
     return 2;
 }
 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
@@ -109,18 +110,31 @@ catch (Exception exception) when (exception is IOException or UnauthorizedAccess
     return 2;
 }
 
-static void WriteRuntimeNotices(string assetsFile, string outputFile)
+// The runtime packs a self-contained build of this runtime identifier carries; Windows adds the desktop runtime for WPF.
+static string[] RuntimeNoticePackages(string runtimeIdentifier)
+{
+    string[] runtimes = runtimeIdentifier.StartsWith("win", StringComparison.Ordinal)
+        ? ["Microsoft.NETCore.App.Runtime.", "Microsoft.AspNetCore.App.Runtime.", "Microsoft.WindowsDesktop.App.Runtime."]
+        : ["Microsoft.NETCore.App.Runtime.", "Microsoft.AspNetCore.App.Runtime."];
+
+    return runtimes.Select(runtime => runtime + runtimeIdentifier).ToArray();
+}
+
+// Throws InvalidDataException when a runtime pack is missing, ambiguous or lacks its license texts.
+static void WriteRuntimeNotices(string assetsFile, string outputFile, string runtimeIdentifier)
 {
     var assets = ReleaseApproval.Read<JsonElement>(assetsFile);
     var folders = assets.GetProperty("packageFolders").EnumerateObject().Select(property => property.Name).ToArray();
     var notices = new System.Text.StringBuilder("Third-party runtime notices for this self-contained k-lani-bot build\n\n");
     int runtimePackages = 0;
+    string[] expected = RuntimeNoticePackages(runtimeIdentifier);
+    string framework = runtimeIdentifier.StartsWith("win", StringComparison.Ordinal) ? "net10.0-windows" : "net10.0";
     var downloads = assets.GetProperty("project").GetProperty("frameworks")
-        .GetProperty("net10.0").GetProperty("downloadDependencies");
+        .GetProperty(framework).GetProperty("downloadDependencies");
     foreach (var library in downloads.EnumerateArray())
     {
         string name = library.GetProperty("name").GetString()!;
-        if (name is not ("Microsoft.NETCore.App.Runtime.linux-x64" or "Microsoft.AspNetCore.App.Runtime.linux-x64"))
+        if (!expected.Contains(name))
         {
             continue;
         }
@@ -135,7 +149,9 @@ static void WriteRuntimeNotices(string assetsFile, string outputFile)
         var texts = Directory.EnumerateFiles(package).Where(file =>
             Path.GetFileName(file).StartsWith("LICENSE", StringComparison.OrdinalIgnoreCase)
             || Path.GetFileName(file).Equals("THIRD-PARTY-NOTICES.TXT", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (texts.Length < 2)
+        // The Windows desktop runtime pack ships only its license; the others ship a license and third-party notices.
+        int requiredTexts = name.StartsWith("Microsoft.WindowsDesktop.", StringComparison.Ordinal) ? 1 : 2;
+        if (texts.Length < requiredTexts)
         {
             throw new InvalidDataException("Runtime package lacks its license or third-party notices.");
         }
@@ -148,9 +164,9 @@ static void WriteRuntimeNotices(string assetsFile, string outputFile)
         }
         runtimePackages++;
     }
-    if (runtimePackages != 2)
+    if (runtimePackages != expected.Length)
     {
-        throw new InvalidDataException("Expected exact .NET and ASP.NET Core runtime notice packages for the Linux profile.");
+        throw new InvalidDataException("Expected the exact runtime notice packages for " + runtimeIdentifier + ".");
     }
     File.WriteAllText(outputFile, notices.ToString());
 }

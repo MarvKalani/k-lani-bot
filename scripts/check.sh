@@ -47,6 +47,7 @@ check_step node .artifacts/node-tests.log dotnet "$runtime_root/NodeRegression/d
 check_step compact-ui .artifacts/compact-ui-tests.log dotnet "$runtime_root/CompactUiRegression/debug/CompactUiRegression.dll"
 check_step schema-export .artifacts/schema-export.log scripts/verify-schema-export.sh "$node_binary"
 check_step mail-review .artifacts/mail-review-tests.log node --test modules/mail-review/*.test.mjs
+check_step npm-launcher .artifacts/npm-launcher-tests.log node --test modules/npm-package/*.test.mjs
 check_step agent-authoring-example .artifacts/agent-authoring-example-tests.log "$test_python" -m unittest discover \
     -s examples/agent-authoring/mail-to-tryton -p 'test_*.py'
 check_step efficiency-benchmark .artifacts/efficiency-benchmark-tests.log node --test \

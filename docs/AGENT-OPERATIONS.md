@@ -120,6 +120,9 @@ a master, whether each node is connected; a node whose memory, disk or CPU cross
 alerts (`memory_low`, `disk_low`, `cpu_high`), so prefer a connected node without alerts.
 The compact `--ui-profile compact` route currently requires one default node and has no equivalent node selector.
 Choose the route for the task; do not configure a separate public MCP product for every target.
+An npm install (`k-lani-bot setup`) creates the local node `local` with its registry in `~/.local/share/k-lani-bot/nodes/local`
+(Linux) or `%LOCALAPPDATA%\k-lani-bot\nodes\local` (Windows) and prints the compact registration; reuse that registry
+instead of initializing another node.
 
 The MCP reads the node registry at startup. An already registered node can reconnect through the pairing service;
 after approving a new registration, restart the MCP process to load that entry. Automatic registry refresh and compact

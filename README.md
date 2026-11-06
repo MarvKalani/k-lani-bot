@@ -33,20 +33,24 @@
 +------------------[ WELCOME TO THE BOT BOARD ]------------------+
 ```
 
-**Turn a task you can demonstrate into an action your AI can call again.**
+**k-lani-bot lets your AI learn a desktop program once and then do the whole task with a single MCP call.**
 
-k-lani-bot connects AI assistants to real applications through the **Model Context Protocol (MCP)**.
-The agent explores an unfamiliar operation, writes and verifies a reusable procedure, and saves it as a callable action.
-Next time, it supplies fresh inputs. The procedure performs its steps and checks locally, returning a compact result.
+### Quickstart (Linux x64 and Windows x64)
 
-**The agent builds the tools it will use.** That is how repeated work can consume less model context.
-The aim is one call per business operation, with authoring costs kept separate from reuse.
+```bash
+npm install -g k-lani-bot
+k-lani-bot setup
+k-lani-bot node
+```
 
-**Computer Use, with fewer screenshots.** Our **Compact UI** mode navigates real applications using relevant controls,
-text and changes, with screenshots available when a visual check is needed. The agent can operate before a reusable
-action exists, without requesting a new full-screen image after every step. Saved actions then keep known steps and
-checks outside the model's context. The browser pilot below measured **18.7% fewer tokens for Compact UI** than its
-Computer Use baseline; the benefit is not limited to already-written cartridges.
+`setup` creates a local node and prints the exact `claude mcp add …` line, plus an `mcpServers` entry for other MCP clients.
+`node` keeps the node running while your AI works; approve your AI's session in the k-lani-bot tray or panel when it
+first connects. On Linux the node needs an X11 session with `xdotool`, `wmctrl`, `scrot`
+and `xclip`; it refuses Wayland. macOS runs as a signed app bundle instead: see [Getting started](docs/GETTING-STARTED.md).
+
+**Why it is cheaper than screenshot Computer Use:** the agent explores an operation once, saves it as a verified action,
+and later calls it with fresh inputs; the steps and checks run on the node instead of in the model's context.
+[Measured token savings](#04--less-context-measured)
 
 ## 01 / Teach once. Call again.
 

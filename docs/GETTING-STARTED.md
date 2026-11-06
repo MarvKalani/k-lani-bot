@@ -31,9 +31,30 @@ The intended fleet may mix Linux, macOS, Windows, Android and iOS nodes behind t
 desktop operating system. Current Android and iOS bridges have the limits in the platform table; independent mobile nodes
 are not established by this architecture statement.
 
-The planned Git publication contains source and build instructions. The existing Linux executable package is a private
-candidate retained for testing, not a selected download. MCP and node source for Windows, macOS and Linux remains included.
+Prebuilt binaries for Linux x64 and Windows x64 are published as npm packages (see the next section); `scripts/npm-pack.sh`
+builds them from one pushed commit. macOS needs the signed app bundle built below. Source for all three platforms remains included.
 Docker supplies isolated test/optional worker environments; it is not required for normal native desktop operation.
+
+## Install with npm
+
+On Linux x64 and Windows x64, with Node.js 18 or newer:
+
+```bash
+npm install -g k-lani-bot
+k-lani-bot setup
+k-lani-bot node
+```
+
+`npm install -g` installs the launcher and, as an optional dependency, the self-contained binary of your platform. Use the
+global install, not `npx`: the node records the binary's absolute path, and the `npx` cache moves.
+`k-lani-bot setup` runs the `--init` shown under [Start the node](#start-the-node) with those defaults (local loopback node
+`local`, port 5443, scopes `observe,ui,clipboard`, `--ui-guard desktop`, `--consent-mode ask`) and creates private
+`cartridges` and `learning` directories. State lives in `~/.local/share/k-lani-bot` (or `$XDG_DATA_HOME`) on Linux and in
+`%LOCALAPPDATA%\k-lani-bot` on Windows. An existing node is left unchanged. `--port <number>` picks another port;
+`--backup-requirement off` is the administrator's explicit choice for a disposable test machine and is never set by default.
+Setup prints the `claude mcp add` command and an `mcpServers` entry; both call the native binary directly, so no Node.js
+process sits between the MCP client and the gateway. `k-lani-bot node` runs `--serve` for that node; every other argument
+is passed to `k-lani-bot-node` unchanged. On Linux, setup names a Wayland session and missing X11 tools before you start.
 
 ## Runtime and build requirements
 

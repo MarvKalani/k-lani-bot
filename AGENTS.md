@@ -44,8 +44,9 @@ completion of the intended independent mobile-node coverage.
 Nodes can pair and connect back to the controller. Core/native-cartridge routing supports multiple registered nodes;
 compact UI currently selects one default node and new registry entries require an MCP restart. Do not claim live discovery.
 Windows/macOS/Linux have desktop backends; Android uses host ADB, and iOS is an experimental macOS simulator bridge.
-The planned Git publication is source-only. Linux candidate binaries and Docker test images are separate private evidence,
-not selected public downloads. Keep platform source and tests; do not turn the test host OS into a product requirement.
+Public binaries are only the npm packages `scripts/npm-pack.sh` builds from one pushed commit (Linux x64, Windows x64; the owner
+publishes them). Docker test images stay private evidence. Keep platform source and tests; do not turn the test host OS into a
+product requirement.
 
 Before implementing, connecting or measuring:
 
