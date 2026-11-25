@@ -1,6 +1,6 @@
 # Optional, isolated CPU service. Supply a reviewed wheelhouse with the named
 # build context laya-wheels; online dependency resolution is prohibited here.
-FROM python:3.12-slim@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f AS build
+FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS build
 ARG LAYA_COMMIT=6d942c92081fbc139e736bbd9ac0023223c29b7f
 ARG MODEL_REVISION=55cf4c4ebb4ebe31b2550e8bdf3bd21b99753851
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -13,7 +13,7 @@ ENV PATH=/opt/laya/bin:$PATH HF_HOME=/models/hf
 RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('convaiinnovations/laya', revision='${MODEL_REVISION}', allow_patterns=['multilingual/*','multilingual/tokenizer/*','multilingual/encoder/*'])"
 RUN python -c "import pathlib,hashlib,json; root=pathlib.Path('/models'); files=[{'path':str(p.relative_to(root)),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(root.rglob('*')) if p.is_file()]; (root/'model-files.sha256.json').write_text(json.dumps(files,indent=2)+'\\n')"
 
-FROM python:3.12-slim@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f
+FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
 ARG LAYA_COMMIT=6d942c92081fbc139e736bbd9ac0023223c29b7f
 ARG MODEL_REVISION=55cf4c4ebb4ebe31b2550e8bdf3bd21b99753851
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && python -m pip uninstall -y pip setuptools && useradd --uid 10001 --create-home k-lani-bot-laya

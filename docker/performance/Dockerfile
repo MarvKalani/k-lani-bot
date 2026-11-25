@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:35d40304542c8689331f8cab17c65926cdf48fe711e289321d71924b230a7d29 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
 WORKDIR /source
 COPY Directory.Build.props global.json /source/
 COPY tools/CodeStandardAnalyzer /source/tools/CodeStandardAnalyzer
@@ -11,12 +11,12 @@ RUN dotnet publish src/k-lani-bot-node/k-lani-bot-node.csproj -c Release -f net1
     && dotnet publish tools/k-lani-bot-cartridge-lab/k-lani-bot-cartridge-lab.csproj -c Release -r linux-x64 \
     --self-contained true -p:PublishSingleFile=true -o /lab --nologo -warnaserror
 
-FROM ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3 AS desktop
+FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b AS desktop
 ENV DEBIAN_FRONTEND=noninteractive
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 # A dated, signed archive freezes dependency resolution, including transitive packages.
 RUN rm -f /etc/apt/sources.list.d/ubuntu.sources \
-    && printf 'deb https://snapshot.ubuntu.com/ubuntu/20261007T000000Z noble main universe\ndeb https://snapshot.ubuntu.com/ubuntu/20261007T000000Z noble-updates main universe\ndeb https://snapshot.ubuntu.com/ubuntu/20261007T000000Z noble-security main universe\n' > /etc/apt/sources.list \
+    && printf 'deb https://snapshot.ubuntu.com/ubuntu/20261124T000000Z noble main universe\ndeb https://snapshot.ubuntu.com/ubuntu/20261124T000000Z noble-updates main universe\ndeb https://snapshot.ubuntu.com/ubuntu/20261124T000000Z noble-security main universe\n' > /etc/apt/sources.list \
     && apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends \
     ca-certificates libglib2.0-bin xvfb openbox dbus-x11 xdotool xclip scrot wmctrl at-spi2-core libatk-bridge2.0-0 libgtk-3-0t64 \
     python3 python3-gi python3-pyatspi python3-pil python3-reportlab python3-uno \

@@ -2,12 +2,12 @@
   "format": 1,
   "tools": {
     "syft": {
-      "version": "1.52.0",
-      "sha256": "15a52d0122953081d16e6695f48055216a4de293bb005948663bb739a63880f9"
+      "version": "1.57.2",
+      "sha256": "17cc40c1e40dbfdeb8c84b6d9928909bceb793f22e8a8023ef408625f1d96ec5"
     },
     "grype": {
-      "version": "0.119.0",
-      "sha256": "e02ba25615668c6bae03473e3c6493b6dfffc2e4e419f65f9bd62555ac10cd0e"
+      "version": "0.122.1",
+      "sha256": "322a7839c1c9f6c1b6ac0aa6b61a7d94139b7f24780b82a05b63caab56d4286b"
     }
   }
 }

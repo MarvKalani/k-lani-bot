@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:35d40304542c8689331f8cab17c65926cdf48fe711e289321d71924b230a7d29 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
 WORKDIR /source
 COPY contracts /source/contracts
 COPY Directory.Build.props /source/Directory.Build.props
@@ -9,7 +9,7 @@ COPY src/k-lani-bot-node /source/src/k-lani-bot-node
 RUN dotnet publish src/k-lani-bot-node/k-lani-bot-node.csproj -c Release -f net10.0 -r linux-x64 \
     -p:TargetFrameworks=net10.0 -o /publish -warnaserror --nologo
 
-FROM ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3
+FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     xvfb openbox xdotool xclip scrot wmctrl dbus-x11 libglib2.0-bin at-spi2-core libatspi2.0-0 libatk-bridge2.0-0 \

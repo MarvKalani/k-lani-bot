@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "platform": "linux/amd64",
   "target": "runtime",
-  "sdk": "mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:35d40304542c8689331f8cab17c65926cdf48fe711e289321d71924b230a7d29",
-  "base": "ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3",
-  "aptSnapshot": "20261007T000000Z",
+  "sdk": "mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d",
+  "base": "ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b",
+  "aptSnapshot": "20261124T000000Z",
   "aptSuites": ["noble", "noble-updates", "noble-security"],
   "forbiddenBotRuntimes": ["dotnet", "node", "nodejs", "python", "python3"],
   "acceptance": "Record full package inventory and a real Mousepad native EXE scan/write/controller-restart/reuse round trip with independent saved-file verification in a separate private runtime lock."

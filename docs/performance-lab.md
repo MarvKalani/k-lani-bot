@@ -202,7 +202,7 @@ scripts/measure-performance.sh --profile smoke --suite result-contract
 ```
 
 Preparation freezes an allowlisted source archive, builds the dedicated Docker image and runs real application probes.
-The signed Ubuntu archive is fixed to `20261007T000000Z`; SDK and base image references are pinned by digest in
+The signed Ubuntu archive is fixed to `20261124T000000Z`; SDK and base image references are pinned by digest in
 `docker/performance/dependencies.lock.json`. The accepted private image lock records all installed package versions,
 application versions, executable hashes, image digest and capability results. A build alone does not accept an image.
 Measured runs require the exact accepted runtime source and image; they never download or build an image.
