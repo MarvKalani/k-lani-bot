@@ -169,7 +169,8 @@ credentials private. This starts a gateway using existing access; it does not in
 Client configuration formats vary; use the same command and arguments in your client's server settings. No Node.js process
 or second MCP server is needed for this route.
 Call `ui_info`, choose the intended application. Run a stored function that it lists with `cartridge_call`, or otherwise
-use `ui_observe` and `ui_act`.
+list the screen tools with `cartridge_call {"function": "load_ui_tools"}` and use `ui_observe` and `ui_act`. A client that
+does not refresh its tool list after that call needs `--ui-tools all` added to the arguments above.
 The gateway returns compact observations and changes. The node continues to enforce access and input policy.
 
 ## See and pause the AI clients

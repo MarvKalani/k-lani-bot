@@ -31,6 +31,16 @@ public static class CompactGatewayTools
         + "When the function verifies the requested business result, do not observe it again. "
         + "A window without an accessibility tree is operated with ui_input as a last resort; its coordinates never enter a function.";
 
+    // While the screen tools are not listed yet, the recipe names the one call that lists them instead of the tools themselves.
+    public const string OnDemandInstructions = GatewayOrientation.Identity + GatewayOrientation.Session
+        + "Author missing task procedures, then use them yourself through MCP. "
+        + "Identify the application/build; on version drift, test the needed behavior before adapting or deriving its cartridge. "
+        + "Aim for one business-operation call; keep deterministic steps out of model context. "
+        + "Call ui_info first; each window row lists the stored functions it can run. "
+        + "Run a listed function with cartridge_call {function, arguments: {pid, parameters: {name: value}}}. "
+        + "When the function verifies the requested business result, do not observe it again. "
+        + CompactScreenTools.LoadHint + " Explore with them, then parameterize, verify and reuse the procedure with fresh inputs.";
+
     private static readonly JsonArray Tools = JsonNode.Parse(Assembly.GetExecutingAssembly()
         .GetManifestResourceStream("KLaniBot.compact-ui-tools.json")!)!["tools"]!.AsArray();
 

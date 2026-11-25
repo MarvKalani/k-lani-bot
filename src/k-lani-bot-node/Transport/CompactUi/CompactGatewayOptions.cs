@@ -11,7 +11,7 @@ public enum CompactGatewayProfile
 
 // Validated compact startup keeps public library and private learning roots distinct; absent learning never grants persistence.
 public sealed record CompactGatewayOptions(CompactGatewayProfile Profile, CompactStorageRoots? Roots,
-    CompactGatewayConfiguration? Configuration = null);
+    CompactGatewayConfiguration? Configuration = null, CompactUiToolExposure UiTools = CompactUiToolExposure.OnDemand);
 
 // Profile parsing preserves the original no-profile MCP invocation and rejects conflicting or incomplete compact options before startup.
 public static class CompactGatewayOptionCodec
@@ -19,7 +19,8 @@ public static class CompactGatewayOptionCodec
     // Throws ArgumentException for invalid profile/options/roots or options used with a different command.
     public static CompactGatewayOptions Read(NodeArguments arguments, NodeCommand command)
     {
-        if (!arguments.Has("--ui-profile") && !arguments.Has("--learning-root") && !arguments.Has("--ui-config"))
+        if (!arguments.Has("--ui-profile") && !arguments.Has("--learning-root") && !arguments.Has("--ui-config")
+            && !arguments.Has(CompactScreenTools.Option))
         {
             return new(CompactGatewayProfile.Core, null);
         }
@@ -36,7 +37,7 @@ public static class CompactGatewayOptionCodec
         {
             RequireSingleValue(arguments, option);
         }
-        foreach (string option in new[] { "--learning-root", "--default-node", "--ui-config" })
+        foreach (string option in new[] { "--learning-root", "--default-node", "--ui-config", CompactScreenTools.Option })
         {
             if (arguments.Has(option))
             {
@@ -62,7 +63,7 @@ public static class CompactGatewayOptionCodec
         }
     }
 
-    // Throws ArgumentException for relative, overlapping, linked or unavailable library/private roots.
+    // Throws ArgumentException for relative, overlapping, linked or unavailable library/private roots or an unknown --ui-tools value.
     private static CompactGatewayOptions Roots(NodeArguments arguments)
     {
         if (!CompactProgramStorage.TryRoots(arguments.RequireOption("--cartridges"), arguments.Option("--learning-root"), out var roots)
@@ -72,6 +73,7 @@ public static class CompactGatewayOptionCodec
         }
 
         return new(CompactGatewayProfile.Compact, roots.Value,
-            CompactGatewayConfigurationCodec.Read(arguments.Option("--ui-config"), roots.Value));
+            CompactGatewayConfigurationCodec.Read(arguments.Option("--ui-config"), roots.Value),
+            CompactScreenTools.Parse(arguments.Option(CompactScreenTools.Option)));
     }
 }

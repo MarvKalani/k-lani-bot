@@ -63,6 +63,7 @@
     <Compile Include="../../src/k-lani-bot-node/Transport/CompactUi/*.cs" />
     <EmbeddedResource Include="../../contracts/compact-ui-tools.json" LogicalName="KLaniBot.compact-ui-tools.json" />
     <EmbeddedResource Include="../../contracts/compact-ui-functions.json" LogicalName="KLaniBot.compact-ui-functions.json" />
+    <EmbeddedResource Include="../../cartridges/targets.json" LogicalName="KLaniBot.targets.json" />
     <Compile Include="../../src/k-lani-bot-node/Actions/TraceRetention.cs" />
     <Compile Include="../../src/k-lani-bot-node/Actions/UiStateAtlas.cs" />
     <Compile Include="../../src/k-lani-bot-node/Actions/UiTargetIdentity.cs" />
@@ -114,6 +115,9 @@
     <Compile Include="../../src/k-lani-bot-node/Guard/UiGuardOptions.cs" />
     <Compile Include="../../src/k-lani-bot-node/Guard/WindowInteractionMode.cs" />
     <Compile Include="../../src/k-lani-bot-node/Inventory/ApplicationEvidence.cs" />
+    <Compile Include="../../src/k-lani-bot-node/Inventory/ApplicationTarget.cs" />
+    <Compile Include="../../src/k-lani-bot-node/Inventory/ProgramKind.cs" />
+    <Compile Include="../../src/k-lani-bot-node/Inventory/TargetMatcher.cs" />
     <Compile Include="../../src/k-lani-bot-node/Inventory/ApplicationKindClassifier.cs" />
     <Compile Include="../../src/k-lani-bot-node/Inventory/ApplicationSources.cs" />
     <Compile Include="../../src/k-lani-bot-node/Inventory/ApplicationVersion.cs" />
@@ -172,6 +176,7 @@
     <Compile Include="../../src/k-lani-bot-node/Transport/GatewayCartridges.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/GatewayCartridgeLibrary.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/GatewayProgramCatalog.cs" />
+    <Compile Include="../../src/k-lani-bot-node/Transport/GatewayProgramKinds.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/GeneratedCartridgeSession.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/CartridgeCoverage.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/SelectedGatewayCartridge.cs" />

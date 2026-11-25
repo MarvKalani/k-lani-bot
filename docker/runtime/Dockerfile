@@ -4,6 +4,7 @@ COPY Directory.Build.props global.json /source/
 COPY tools/CodeStandardAnalyzer /source/tools/CodeStandardAnalyzer
 COPY contracts /source/contracts
 COPY assets/branding /source/assets/branding
+COPY cartridges/targets.json /source/cartridges/targets.json
 COPY src/k-lani-bot-node /source/src/k-lani-bot-node
 RUN dotnet publish src/k-lani-bot-node/k-lani-bot-node.csproj -c Release -f net10.0 -r linux-x64 \
     -p:TargetFrameworks=net10.0 --self-contained true -o /node --nologo -warnaserror

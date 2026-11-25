@@ -197,8 +197,12 @@ For the native EXE frontend, start `k-lani-bot-node --mcp --ui-profile compact -
 --cartridges LIBRARY_ROOT --learning-root PRIVATE_ROOT` as one command, replacing the capitalized values with existing
 configuration. Roots must be absolute, separate and safe; the library must exist. Omitting the learning root permits
 observation, input and existing-function reuse, but cannot save new functions. This does not initialize or repair pairing.
-Begin with `ui_info`. Run a listed stored function as described above; otherwise select the PID through `ui_observe`, and use
-only returned semantic references with `ui_act`. MCP initialization now explicitly asks the agent to author missing
+Begin with `ui_info`. Run a listed stored function as described above. By default `tools/list` starts with `ui_info` and the
+three cartridge tools only; the screen tools `ui_observe`, `ui_act`, `ui_apply` and `ui_input` are listed after
+`cartridge_call({"function":"load_ui_tools"})`, which announces `notifications/tools/list_changed` once (the server declares
+`listChanged: true`). Routine reuse therefore starts at about a third of the former tool-list size. They answer by name in
+either state. For a client that ignores list changes, or a measurement that needs them from the start, add `--ui-tools all`.
+Then select the PID through `ui_observe`, and use only returned semantic references with `ui_act`. MCP initialization now explicitly asks the agent to author missing
 procedures, qualify the actual application/build and use the resulting functions itself. Compact initialization also
 names `ui_info`, `cartridge_call` and the current capture limits. The `ui_info` reply repeats the call hint for clients
 that omit server instructions. A function checking the complete requested business result needs no redundant observation.
@@ -222,6 +226,13 @@ Linux probes the actual AT-SPI editable interface before focus/input to produce 
 or failed probe on another backend remains unknown; an ambiguous setter failure never authorizes alternate input.
 
 For **a native cartridge gateway exposing only three tools**, start with `cartridge_browse({"path":"Catalog"})`.
+`Catalog` lists program kinds (`text_editor`, `office`, `mail`, `ai_assistant`, `3d_printing`, `3d_graphics`, `other`);
+while the library fits one page of 20 it also lists each kind's programs, otherwise each kind's count and its path
+`Catalog/<kind>`, paged as `Catalog/<kind>/<offset>`. A program's kind comes from the `kind` of its matching entry in the
+library's `targets.json`, matched by name or process exactly as the scanner matches installed programs. An entry carries
+`key` (readable `program@build`), `application`, `build`, `platform`, `function_count`, `can` (the task branches below `Use`,
+or function names) and `validation`; absent values are omitted. Once a capability reply named the node platform, bundles
+tested on another operating system are hidden and `hidden_other_platform` counts them; the catalog never asks the node.
 Check connectivity with `cartridge_call({"function":"cartridge_node_status"})`; this does not operate the application.
 The catalog is host-side and may succeed while this node probe reports `connection_failed`. Do not confuse the two.
 Select an observed catalog key through `cartridge_call` with `function: "cartridge_select"` and `arguments: {"key": "..."}`,
@@ -234,7 +245,7 @@ Catalog metadata combines a native bundle and its generated extension into one v
 inside that entry. Exact stored identities take precedence; a legacy process-name alias is used only when it identifies
 one variant. Duplicate active generated files and unknown document versions cannot be selected for execution or saving.
 Legacy files remain at their original active path when updated; no extra revision directory is created.
-The compact profile uses `cartridge_browse({"topic":"Catalog"})` and the same `cartridge_select` function/key, then
+The compact profile uses `cartridge_browse({"topic":"Catalog"})` with the same paths and `cartridge_select` function/key, then
 `cartridge_info`. The three-tool gateway uses `path` instead of `topic`; do not mix those argument schemas.
 On the compact profile the functions of installed program cartridges also appear in the `ui_info` row of every window whose
 process name and application build match a cartridge exactly. Call them directly with

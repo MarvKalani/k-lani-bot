@@ -4,6 +4,7 @@
     {
       "id": "notepad-plus-plus",
       "name": "Notepad++",
+      "kind": "text_editor",
       "aliases": [],
       "windows": { "display_names": ["Notepad++"], "executables": ["notepad++.exe"] },
       "linux": { "packages": ["notepad-plus-plus"] },
@@ -13,6 +14,7 @@
     {
       "id": "mousepad",
       "name": "Mousepad",
+      "kind": "text_editor",
       "aliases": [],
       "linux": { "packages": ["mousepad"], "desktop_ids": ["org.xfce.mousepad.desktop", "mousepad.desktop"] },
       "routes": ["command_line", "file_format", "accessibility"],
@@ -21,6 +23,7 @@
     {
       "id": "microsoft-word",
       "name": "Microsoft Word",
+      "kind": "office",
       "aliases": ["Word"],
       "windows": { "display_names": ["Microsoft Word"], "executables": ["WINWORD.EXE"] },
       "macos": { "app_names": ["Microsoft Word.app"], "bundle_ids": ["com.microsoft.Word"] },
@@ -30,6 +33,7 @@
     {
       "id": "microsoft-excel",
       "name": "Microsoft Excel",
+      "kind": "office",
       "aliases": ["Excel"],
       "windows": { "display_names": ["Microsoft Excel"], "executables": ["EXCEL.EXE"] },
       "macos": { "app_names": ["Microsoft Excel.app"], "bundle_ids": ["com.microsoft.Excel"] },
@@ -39,6 +43,7 @@
     {
       "id": "microsoft-outlook-classic",
       "name": "Microsoft Outlook",
+      "kind": "mail",
       "aliases": ["Outlook", "Classic Outlook"],
       "windows": { "display_names": ["Microsoft Outlook"], "executables": ["OUTLOOK.EXE"] },
       "macos": { "app_names": ["Microsoft Outlook.app"], "bundle_ids": ["com.microsoft.Outlook"] },
@@ -48,6 +53,7 @@
     {
       "id": "libreoffice",
       "name": "LibreOffice",
+      "kind": "office",
       "aliases": ["LibreOffice Calc", "LibreOffice Writer", "LibreOffice Impress", "LibreOffice Draw"],
       "windows": { "display_names": ["LibreOffice"], "executables": ["soffice.exe"] },
       "linux": {
@@ -61,6 +67,7 @@
     {
       "id": "claude-desktop",
       "name": "Claude Desktop",
+      "kind": "ai_assistant",
       "aliases": ["Claude"],
       "windows": { "display_names": ["Claude"] },
       "linux": { "packages": ["claude-desktop"], "desktop_ids": ["claude-desktop.desktop"] },
@@ -71,6 +78,7 @@
     {
       "id": "orcaslicer",
       "name": "OrcaSlicer",
+      "kind": "3d_printing",
       "aliases": ["Orca Slicer", "orca-slicer"],
       "windows": { "display_names": ["OrcaSlicer"], "executables": ["orca-slicer.exe"] },
       "linux": {
@@ -84,6 +92,7 @@
     {
       "id": "blender",
       "name": "Blender",
+      "kind": "3d_graphics",
       "aliases": [],
       "windows": { "display_names": ["Blender"], "executables": ["blender.exe"] },
       "linux": { "packages": ["blender"], "desktop_ids": ["blender.desktop", "org.blender.Blender.desktop"] },

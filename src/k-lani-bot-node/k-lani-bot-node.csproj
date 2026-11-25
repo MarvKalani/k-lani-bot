@@ -41,6 +41,7 @@
     <EmbeddedResource Include="../../contracts/tools.json" LogicalName="KLaniBot.tools.json" />
     <EmbeddedResource Include="../../contracts/compact-ui-tools.json" LogicalName="KLaniBot.compact-ui-tools.json" />
     <EmbeddedResource Include="../../contracts/compact-ui-functions.json" LogicalName="KLaniBot.compact-ui-functions.json" />
+    <EmbeddedResource Include="../../cartridges/targets.json" LogicalName="KLaniBot.targets.json" />
     <EmbeddedResource Include="../../assets/branding/k-lani-bot-icon-24.png" LogicalName="KLaniBot.icon-24.png" />
     <EmbeddedResource Include="../../assets/branding/k-lani-bot-icon-32.png" LogicalName="KLaniBot.icon-32.png" />
     <EmbeddedResource Include="../../assets/branding/k-lani-bot-logo-linux-panel.png" LogicalName="KLaniBot.logo-linux-panel.png" />

@@ -36,11 +36,16 @@ public sealed class CompactGatewaySession : IDisposable
     private CompactGatewayWorkflows? _workflows;
     private readonly Dictionary<string, CompactFormScanner> _scanners = new(StringComparer.Ordinal);
     private readonly CompactApplicationMcpFunctions _applicationMcpFunctions;
+    public CompactScreenTools ScreenTools
+    {
+        get;
+    }
 
     public CompactGatewaySession(ICompactNodeClient client, string registeredName, CompactStorageRoots roots, Func<string> protocol,
         Func<string, JsonObject, CancellationToken, Task<JsonObject>>? nativeRoute = null,
-        CompactGatewayConfiguration? configuration = null)
+        CompactGatewayConfiguration? configuration = null, CompactUiToolExposure uiTools = CompactUiToolExposure.OnDemand)
     {
+        ScreenTools = new CompactScreenTools(uiTools);
         _client = client;
         _registeredName = registeredName;
         _roots = roots;
@@ -116,6 +121,10 @@ public sealed class CompactGatewaySession : IDisposable
             await _applicationMcpFunctions.AddToInfoAsync(info, cancellation);
         }
         info["next"] = NextSentence();
+        if (!ScreenTools.Listed)
+        {
+            info[CompactScreenTools.InfoField] = CompactScreenTools.LoadHint;
+        }
 
         return info;
     }
@@ -428,7 +437,7 @@ public sealed class CompactGatewaySession : IDisposable
         string topic = arguments["topic"]?.GetValue<string>() ?? "";
         if (topic == "Catalog" || topic.StartsWith("Catalog/", StringComparison.Ordinal))
         {
-            return new GatewayCartridgeLibrary(_roots.Library).Browse(topic);
+            return new GatewayCartridgeLibrary(_roots.Library).Browse(topic, _state.Platform);
         }
         var available = BuiltInFunctions(topic);
         foreach (var entry in SelectedFunctions(topic))
@@ -575,6 +584,10 @@ public sealed class CompactGatewaySession : IDisposable
         if (function == GatewayCartridgeLibrary.SelectFunction)
         {
             return await SelectProgramAsync(arguments, cancellation);
+        }
+        if (function == CompactScreenTools.LoadFunction)
+        {
+            return ScreenTools.Load();
         }
         if (GatewayNodeFunctions.TryTool(function, out Tool backup))
         {

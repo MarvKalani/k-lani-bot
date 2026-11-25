@@ -13,9 +13,9 @@ public enum CompactGeneratedCatalogStatus
 }
 
 // Generated metadata retains its original application identity/path; revision is data within one active extension, not
-// another catalog item.
+// another catalog item. Topics are the task branches of its functions, from which the catalog derives its short summary.
 public sealed record CompactGeneratedCatalogEntry(CompactProgramIdentity Application, string File, long Revision,
-    int FunctionCount, CompactGeneratedCatalogStatus Status, string? ProcessName = null);
+    int FunctionCount, CompactGeneratedCatalogStatus Status, string? ProcessName = null, string[]? Topics = null);
 
 // Host discovery walks bounded directories without following links and reads only active generated documents, including legacy layouts.
 public sealed class CompactGeneratedCatalog(string root)
@@ -96,8 +96,9 @@ public sealed class CompactGeneratedCatalog(string root)
                 return new(application, file, 0, 0, CompactGeneratedCatalogStatus.Invalid);
             }
             Text(identity, "process_name", out string process);
-            return new(application, file, parsed.Value!.Revision, parsed.Value.Functions.Count,
-                CompactGeneratedCatalogStatus.Available, string.IsNullOrEmpty(process) ? null : process);
+            string[] topics = parsed.Value!.Functions.Select(function => CompactCaptureNames.Topic(function.Draft.Topic)).ToArray();
+            return new(application, file, parsed.Value.Revision, parsed.Value.Functions.Count,
+                CompactGeneratedCatalogStatus.Available, string.IsNullOrEmpty(process) ? null : process, topics);
         }
         catch (System.Text.Json.JsonException)
         {

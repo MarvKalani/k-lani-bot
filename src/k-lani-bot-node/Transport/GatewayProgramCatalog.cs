@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using KLaniBot.Cartridges;
+using KLaniBot.Inventory;
 using KLaniBot.Transport.CompactUi;
 
 namespace KLaniBot.Transport;
@@ -7,12 +8,19 @@ namespace KLaniBot.Transport;
 // One logical program/build catalog entry can hold a reviewed native bundle and one generated extension without exposing
 // their full schemas.
 public sealed record GatewayProgramCartridge(CompactProgramIdentity Identity, string Application, string? ProcessName,
-    CartridgeOffer? Native, CompactGeneratedCatalogEntry? Generated, string Key);
+    CartridgeOffer? Native, CompactGeneratedCatalogEntry? Generated, string Key, ProgramKind Kind = ProgramKind.Other)
+{
+    // The operating system family the native bundle was tested on, or empty when only generated functions exist.
+    public string Platform => Native?.Platform ?? "";
+}
 
 // The host merges exact identities or unambiguous legacy process aliases; duplicate generated files remain uncallable rather
 // than silently selected.
 public sealed class GatewayProgramCatalog(string root)
 {
+    private const int MaximumAbilities = 8;
+    private const string UseTopicPrefix = "Use/";
+
     // Throws CompactNodeException or InvalidDataException for unsafe/bounded catalog failure; never loads native recipes during discovery.
     public IReadOnlyList<GatewayProgramCartridge> Read()
     {
@@ -51,10 +59,21 @@ public sealed class GatewayProgramCatalog(string root)
                 };
             }
             var identity = generated.Application;
-            result[identity] = new(identity, identity.Key, generated.ProcessName ?? identity.Key, null, generated, GeneratedKey(identity));
+            result[identity] = new(identity, identity.Key, generated.ProcessName ?? identity.Key, null, generated, CatalogKey(identity));
         }
 
-        return Ordered(result.Values);
+        return Ordered(Classified(result.Values));
+    }
+
+    // Throws InvalidDataException for an invalid target catalogue beside the library.
+    private IEnumerable<GatewayProgramCartridge> Classified(IEnumerable<GatewayProgramCartridge> entries)
+    {
+        var kinds = new GatewayProgramKinds(root);
+
+        return entries.Select(entry => entry with
+        {
+            Kind = kinds.Of(entry.Application, entry.ProcessName, entry.Platform)
+        }).ToArray();
     }
 
     private static IReadOnlyList<GatewayProgramCartridge> Ordered(IEnumerable<GatewayProgramCartridge> entries)
@@ -72,16 +91,10 @@ public sealed class GatewayProgramCatalog(string root)
             && entry.ProcessName == application.Key).ToArray();
     }
 
-    // Throws ArgumentException for absent/ambiguous keys; callers keep discovery references opaque rather than treating them as paths.
+    // Throws ArgumentException for absent/ambiguous keys; callers never treat a key as a path.
     public GatewayProgramCartridge Resolve(string key)
     {
-        var entries = Read();
-        var matches = entries.Where(entry => entry.Key == key).ToArray();
-        if (matches.Length == 0)
-        {
-            matches = entries.Where(entry => entry.Native != null
-                && entry.Native.CartridgeId + ":" + entry.Identity.Build == key).ToArray();
-        }
+        var matches = Read().Where(entry => entry.Key == key).ToArray();
         if (matches.Length != 1)
         {
             throw new ArgumentException("Select one exact current program/build catalog key.");
@@ -121,7 +134,7 @@ public sealed class GatewayProgramCatalog(string root)
                 .ThenBy(offer => offer.Path, StringComparer.Ordinal).First();
             JsonNode? document = JsonNode.Parse(File.ReadAllBytes(selected.Path));
             string? process = document?["target"]?["process_name"]?.ToString();
-            entries.Add(new(group.Key, selected.Application, process, WithRecipeNames(selected), null, GeneratedKey(group.Key)));
+            entries.Add(new(group.Key, selected.Application, process, WithRecipeNames(selected), null, CatalogKey(group.Key)));
         }
 
         return entries;
@@ -147,25 +160,53 @@ public sealed class GatewayProgramCatalog(string root)
         return Version.TryParse(value, out var revision) ? revision : new(0, 0);
     }
 
-    public static string GeneratedKey(CompactProgramIdentity identity)
+    // A readable key, program@build. Percent escapes keep it unambiguous when a program or build contains @ or %.
+    public static string CatalogKey(CompactProgramIdentity identity)
     {
-        return "program:" + CompactFormFields.Fingerprint(new JsonObject { ["key"] = identity.Key, ["build"] = identity.Build });
+        return EscapeKeyPart(identity.Key) + "@" + EscapeKeyPart(identity.Build);
     }
 
+    private static string EscapeKeyPart(string part)
+    {
+        return part.Replace("%", "%25", StringComparison.Ordinal).Replace("@", "%40", StringComparison.Ordinal);
+    }
+
+    // Only what a model needs to pick a program: absent values are left out instead of sent as null.
     public static JsonObject Describe(GatewayProgramCartridge entry)
     {
-        return new JsonObject
+        var description = new JsonObject
         {
             ["key"] = entry.Key,
             ["application"] = entry.Application,
-            ["build"] = entry.Identity.Build,
-            ["cartridge_version"] = entry.Native?.CartridgeVersion,
-            ["generated_revision"] = entry.Generated?.Revision,
-            ["platform"] = entry.Native == null ? null : entry.Native.Platform + "-" + entry.Native.Architecture,
-            ["function_count"] = (entry.Native?.EntryPoints.Length ?? 0) + (entry.Generated?.FunctionCount ?? 0),
-            ["generated_status"] = entry.Generated?.Status.ToString(),
-            ["best_validation"] = entry.Native?.Validation.ToString(),
-            ["release_approved"] = entry.Native?.ReleaseApproved ?? false
+            ["build"] = entry.Identity.Build
         };
+        if (entry.Native != null)
+        {
+            description["platform"] = entry.Native.Platform + "-" + entry.Native.Architecture;
+        }
+        description["function_count"] = (entry.Native?.EntryPoints.Length ?? 0) + (entry.Generated?.FunctionCount ?? 0);
+        description["can"] = new JsonArray(Abilities(entry).Select(ability => (JsonNode?)JsonValue.Create(ability)).ToArray());
+        if (entry.Native != null)
+        {
+            description["validation"] = entry.Native.Validation.ToString();
+        }
+        if (entry.Generated is { Status: not CompactGeneratedCatalogStatus.Available } generated)
+        {
+            description["generated_status"] = generated.Status.ToString();
+        }
+
+        return description;
+    }
+
+    // The task branches below Use, two levels deep (Mail/Sort, Window); the function names when no function names a Use branch.
+    public static string[] Abilities(GatewayProgramCartridge entry)
+    {
+        string[] topics = (entry.Native?.Topics ?? []).Concat(entry.Generated?.Topics ?? []).ToArray();
+        string[] uses = topics.Where(topic => topic.StartsWith(UseTopicPrefix, StringComparison.Ordinal))
+            .Select(topic => string.Join("/", topic[UseTopicPrefix.Length..].Split('/').Take(2)))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        string[] abilities = uses.Length != 0 ? uses : entry.Native?.EntryPoints ?? [];
+
+        return abilities.Take(MaximumAbilities).ToArray();
     }
 }

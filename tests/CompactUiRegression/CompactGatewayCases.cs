@@ -26,6 +26,7 @@ internal static class CompactGatewayCases
             await NoParameterFunctionAsync(root);
             await RefusedClickAsync(root);
             await UnverifiedWriteAsync(root);
+            await ScreenToolsOnDemandAsync(root);
         }
         finally
         {
@@ -41,6 +42,9 @@ internal static class CompactGatewayCases
         Require(options.Profile == CompactGatewayProfile.Compact && options.Roots!.Learning == null, "read/operate without learning root");
         Require(CompactGatewayOptionCodec.Read(new(["--mcp", "--nodes", "registry"]), NodeCommand.Mcp).Profile
             == CompactGatewayProfile.Core, "existing no-profile call preserved");
+        Require(options.UiTools == CompactUiToolExposure.OnDemand, "screen tools are listed on demand by default");
+        var listedAtStart = CompactGatewayOptionCodec.Read(new(compact.Tokens.Concat(["--ui-tools", "all"]).ToArray()), NodeCommand.Mcp);
+        Require(listedAtStart.UiTools == CompactUiToolExposure.All, "--ui-tools all lists the screen tools at start");
         foreach (string[] arguments in new[]
         {
             new[] { "--mcp", "--ui-profile", "unknown" },
@@ -50,13 +54,39 @@ internal static class CompactGatewayCases
             new[] { "--mcp", "--ui-profile", "compact", "--nodes", "registry", "--cartridges", "relative" },
             compact.Tokens.Concat(new[] { "--learning-root", Path.Combine(root, "library", "private") }).ToArray(),
             compact.Tokens.Concat(new[] { "--mcp-full-text" }).ToArray(),
-            compact.Tokens.Concat(new[] { "--advisor-config", "private" }).ToArray()
+            compact.Tokens.Concat(new[] { "--advisor-config", "private" }).ToArray(),
+            compact.Tokens.Concat(new[] { "--ui-tools", "some" }).ToArray(),
+            new[] { "--mcp", "--nodes", "registry", "--ui-tools", "all" }
         })
         {
             Refused(() => CompactGatewayOptionCodec.Read(new(arguments), NodeCommand.Mcp));
         }
         Refused(() => CommandLine.Select(new(["--call", "--nodes", "registry", "--node", "test", "--ui-profile", "compact"])));
         Require(!Directory.Exists(Path.Combine(root, "library", "private")), "option validation creates no state");
+    }
+
+    private static async Task ScreenToolsOnDemandAsync(string root)
+    {
+        var roots = new CompactStorageRoots(Path.Combine(root, "library"), null);
+        using var session = new CompactGatewaySession(new NativeAdapterFixture(), "fixture", roots, () => "2025-11-25");
+        string[] before = Names(session.ScreenTools.Descriptors());
+        Require(before.SequenceEqual(["ui_info", "cartridge_info", "cartridge_browse", "cartridge_call"]),
+            "routine work starts without the screen tools; the other cases call them by name in this state");
+        var loaded = await session.CallAsync("cartridge_call", new JsonObject { ["function"] = "load_ui_tools" }, CancellationToken.None);
+        Require(loaded["success"]!.GetValue<bool>() && Names(session.ScreenTools.Descriptors()).Length == 8,
+            "load_ui_tools lists all eight compact tools");
+        Require(session.ScreenTools.TakeListChange() && !session.ScreenTools.TakeListChange(), "the list change is reported once");
+        await session.CallAsync("cartridge_call", new JsonObject { ["function"] = "load_ui_tools" }, CancellationToken.None);
+        Require(!session.ScreenTools.TakeListChange(), "loading again changes nothing");
+        var listedAtStart = new CompactScreenTools(CompactUiToolExposure.All);
+        Require(Names(listedAtStart.Descriptors()).Length == 8 && listedAtStart.Listed, "--ui-tools all lists everything at start");
+        listedAtStart.Load();
+        Require(!listedAtStart.TakeListChange(), "a full list never reports a change");
+    }
+
+    private static string[] Names(JsonArray descriptors)
+    {
+        return descriptors.OfType<JsonObject>().Select(descriptor => descriptor["name"]!.ToString()).ToArray();
     }
 
     private static async Task CaptureRestartReuseAsync(string root)

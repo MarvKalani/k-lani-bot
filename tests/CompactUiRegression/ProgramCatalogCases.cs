@@ -16,6 +16,28 @@ internal static class ProgramCatalogCases
         LegacyWrites(Path.Combine(test.Root, "legacy"), function);
         DuplicateAndFuture(Path.Combine(test.Root, "negative"), function);
         await SelectionAsync(Path.Combine(test.Root, "selected"), function);
+        RecordedEditorKind(Path.Combine(test.Root, "recorded"), function);
+    }
+
+    // A function recorded on Notepad++ is filed under text editors by the built-in target catalogue, without a targets.json
+    // in the library; a damaged operator targets.json falls back to it and never stops selection.
+    private static void RecordedEditorKind(string root, CompactLoadedFunction function)
+    {
+        Directory.CreateDirectory(root);
+        Generated(root, "notepad", new("Notepad++", "8.6"), function);
+        var library = new GatewayCartridgeLibrary(root);
+        var page = library.Browse("Catalog");
+        var kind = page["kinds"]!.AsArray().OfType<JsonObject>().Single();
+        var entry = Listed(page).Single();
+        string topic = CompactCaptureNames.Topic(function.Draft.Topic);
+        Require(kind["kind"]!.ToString() == "text_editor", "a recorded Notepad++ function is listed under text editors");
+        Require(entry["key"]!.ToString() == "Notepad++@8.6" && entry["can"]!.AsArray().Count == 1
+            && topic.EndsWith(entry["can"]![0]!.ToString(), StringComparison.Ordinal),
+            "the recorded entry has a readable key and names its Use branch");
+        File.WriteAllText(Path.Combine(root, "targets.json"), "{ damaged");
+        Require(Listed(library.Browse("Catalog")).Single()["key"]!.ToString() == "Notepad++@8.6"
+            && library.Browse("Catalog")["kinds"]![0]!["kind"]!.ToString() == "text_editor",
+            "a damaged operator targets.json falls back to the built-in kinds");
     }
 
     private static void MetadataAndVariants(string root, CompactLoadedFunction function)
@@ -26,17 +48,21 @@ internal static class ProgramCatalogCases
         var library = new GatewayCartridgeLibrary(root);
         var page = library.Browse("Catalog");
         Require(page["total"]!.GetValue<int>() == 1, "one native plus generated program/build entry");
-        var entry = page["cartridges"]!.AsArray().Single()!.AsObject();
-        Require(entry["cartridge_version"]!.ToString() == "2.0" && entry["generated_revision"]!.GetValue<long>() == 1,
-            "native revision and generated revision remain metadata");
+        var entry = Listed(page).Single();
+        Require(!entry.ContainsKey("cartridge_version") && !entry.ContainsKey("generated_revision"),
+            "revisions stay out of discovery");
         Require(!page.ToJsonString().Contains("inputSchema", StringComparison.Ordinal), "discovery does not emit child schemas");
-        Require(Path.GetFileName(library.Resolve(entry["key"]!.ToString())) == "cartridge.json", "native bundle remains resolvable");
+        string resolved = library.Resolve(entry["key"]!.ToString());
+        Require(Path.GetFileName(Path.GetDirectoryName(resolved)) == "native", "the newest native revision is resolved");
         Native(root, "another-build", "fixture-variant", "fixture-editor", "2.0", "1.0");
         Require(library.Browse("Catalog")["total"]!.GetValue<int>() == 2, "different build stays a different cartridge");
         var identityOne = new CompactProgramIdentity("a:b", "c");
         var identityTwo = new CompactProgramIdentity("a", "b:c");
-        Require(GatewayProgramCatalog.GeneratedKey(identityOne) != GatewayProgramCatalog.GeneratedKey(identityTwo),
-            "opaque keys prevent delimiter collision");
+        Require(GatewayProgramCatalog.CatalogKey(identityOne) != GatewayProgramCatalog.CatalogKey(identityTwo),
+            "readable keys stay distinct");
+        Require(GatewayProgramCatalog.CatalogKey(new("a@b", "c")) != GatewayProgramCatalog.CatalogKey(new("a", "b@c"))
+            && GatewayProgramCatalog.CatalogKey(new("fixture-editor", "1.0")) == "fixture-editor@1.0",
+            "escaping keeps an @ inside a name or build unambiguous");
         Native(root, "different-variant", "second-variant", "fixture-editor", "1.0", "1.0");
         var catalog = new GatewayProgramCatalog(root);
         Reject(() => catalog.Generated(new("fixture-editor", "1.0")), "multiple variants never inferred from one process alias");
@@ -100,7 +126,7 @@ internal static class ProgramCatalogCases
         var client = new NativeAdapterFixture { Dialog = true };
         using var session = new CompactGatewaySession(client, "fixture", new(root, null), () => "2025-06-18");
         var catalog = await session.CallAsync("cartridge_browse", new JsonObject { ["topic"] = "Catalog" }, CancellationToken.None);
-        string key = catalog["cartridges"]!.AsArray().Single()!["key"]!.ToString();
+        string key = Listed(catalog).Single()["key"]!.ToString();
         await session.CallAsync("cartridge_call", new JsonObject
         {
             ["function"] = "cartridge_select",
@@ -123,6 +149,13 @@ internal static class ProgramCatalogCases
             CompactWindowKind.Main));
         Require(bound == identity,
             "legacy identity remains unchanged");
+    }
+
+    // A small library lists its programs inside the kind index.
+    private static JsonObject[] Listed(JsonObject page)
+    {
+        return page["kinds"]!.AsArray().OfType<JsonObject>()
+            .SelectMany(kind => kind["cartridges"]!.AsArray().OfType<JsonObject>()).ToArray();
     }
 
     private static void Native(string root, string directory, string key, string process, string build, string revision)

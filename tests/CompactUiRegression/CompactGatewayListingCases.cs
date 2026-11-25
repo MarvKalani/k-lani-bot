@@ -76,6 +76,8 @@ internal static class CompactGatewayListingCases
         Require(parameters.SequenceEqual(new[] { "text" }), "ui_info names the parameters of the stored function in declared order");
         Require(info["next"]?.ToString() == CompactStoredFunctionListing.UsageHint + " " + CompactViewNames.StateHint,
             "ui_info carries the one-call usage hint");
+        Require(info[CompactScreenTools.InfoField]?.ToString() == CompactScreenTools.LoadHint,
+            "ui_info says how to list the screen tools while they are not listed");
     }
 
     // A store with more than twelve functions lists the first twelve in ordinal order, and counts the rest from the document itself.

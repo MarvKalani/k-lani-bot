@@ -47,7 +47,8 @@ public sealed record ApplicationTarget(
     TargetDetection Linux,
     TargetDetection Macos,
     string[] Routes,
-    string Notes)
+    string Notes,
+    ProgramKind Kind = ProgramKind.Other)
 {
     // The names under which a cartridge may refer to this program.
     public IEnumerable<string> KnownNames()
@@ -73,6 +74,8 @@ public sealed record ApplicationTarget(
 public static class ApplicationTargetCatalogue
 {
     public const string Format = "k-lani-bot.app-targets.v1";
+    private const string BuiltInResource = "KLaniBot.targets.json";
+    private const long MaximumBytes = 2 * 1024 * 1024;
 
     private static readonly Regex IdPattern = new(
         "^[a-z0-9][a-z0-9-]{0,63}$",
@@ -117,6 +120,7 @@ public static class ApplicationTargetCatalogue
         public DetectionModel Macos { get; set; } = new();
         public string[] Routes { get; set; } = [];
         public string Notes { get; set; } = "";
+        public string Kind { get; set; } = "";
     }
 
     // The detection hints for one operating system in the catalogue file, as written.
@@ -134,14 +138,35 @@ public static class ApplicationTargetCatalogue
     public static IReadOnlyList<ApplicationTarget> Load(string file)
     {
         CartridgeManifest.RejectLinks(file);
-        if (new FileInfo(file).Length > 2 * 1024 * 1024)
+        if (new FileInfo(file).Length > MaximumBytes)
         {
             throw new InvalidDataException("The target catalogue exceeds its size limit.");
         }
+
+        return Parse(File.ReadAllText(file));
+    }
+
+    // The catalogue that ships inside the program; a library without its own targets.json uses it.
+    // Throws InvalidDataException when the embedded catalogue is missing or invalid, which a build never ships.
+    public static IReadOnlyList<ApplicationTarget> BuiltIn()
+    {
+        using Stream? resource = typeof(ApplicationTargetCatalogue).Assembly.GetManifestResourceStream(BuiltInResource);
+        if (resource == null)
+        {
+            throw new InvalidDataException("The program ships no target catalogue.");
+        }
+        using var reader = new StreamReader(resource);
+
+        return Parse(reader.ReadToEnd());
+    }
+
+    // Throws InvalidDataException when the catalogue is empty, not valid, of unknown format or has duplicate ids.
+    public static IReadOnlyList<ApplicationTarget> Parse(string text)
+    {
         FileModel model;
         try
         {
-            model = JsonSerializer.Deserialize<FileModel>(File.ReadAllText(file), Options)
+            model = JsonSerializer.Deserialize<FileModel>(text, Options)
                 ?? throw new InvalidDataException("Empty target catalogue.");
         }
         catch (JsonException exception)
@@ -160,9 +185,14 @@ public static class ApplicationTargetCatalogue
         return targets;
     }
 
-    // Throws InvalidDataException for an invalid target or an unknown control route.
+    // Throws InvalidDataException for an invalid target, an unknown control route or an unknown program kind.
     private static ApplicationTarget Convert(TargetModel model)
     {
+        ProgramKind kind = ProgramKind.Other;
+        if (model.Kind.Length != 0 && !ProgramKindNames.TryParse(model.Kind, out kind))
+        {
+            throw new InvalidDataException("Unknown program kind '" + model.Kind + "' for target '" + model.Id + "'.");
+        }
         if (!IdPattern.IsMatch(model.Id) || model.Name.Length is < 1 or > 128 || model.Notes.Length > 1000)
         {
             throw new InvalidDataException("Invalid target '" + model.Id + "'.");
@@ -185,7 +215,8 @@ public static class ApplicationTargetCatalogue
             detections[1],
             detections[2],
             model.Routes,
-            model.Notes);
+            model.Notes,
+            kind);
     }
 
     private static TargetDetection ConvertDetection(DetectionModel model)

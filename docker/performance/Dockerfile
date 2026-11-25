@@ -5,6 +5,7 @@ COPY tools/CodeStandardAnalyzer /source/tools/CodeStandardAnalyzer
 COPY tools/k-lani-bot-cartridge-lab /source/tools/k-lani-bot-cartridge-lab
 COPY contracts /source/contracts
 COPY assets/branding /source/assets/branding
+COPY cartridges/targets.json /source/cartridges/targets.json
 COPY src/k-lani-bot-node /source/src/k-lani-bot-node
 RUN dotnet publish src/k-lani-bot-node/k-lani-bot-node.csproj -c Release -f net10.0 -r linux-x64 \
     -p:TargetFrameworks=net10.0 -o /node --nologo -warnaserror \

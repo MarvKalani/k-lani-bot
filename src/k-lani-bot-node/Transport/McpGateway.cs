@@ -149,7 +149,8 @@ public sealed class McpGateway : IDisposable
             {
                 var client = new CompactRegisteredNodeClient(gateway._clients[gateway._default!]);
                 _compactSession = new(client, gateway._default!, gateway._profile.Roots!, () => _protocol ?? LatestProtocol,
-                    _cartridgeSession == null ? null : _cartridgeSession.CallAsync, gateway._profile.Configuration);
+                    _cartridgeSession == null ? null : _cartridgeSession.CallAsync, gateway._profile.Configuration,
+                    gateway._profile.UiTools);
             }
         }
 
@@ -240,7 +241,7 @@ public sealed class McpGateway : IDisposable
             var initializeResult = new JsonObject
             {
                 ["protocolVersion"] = _protocol,
-                ["capabilities"] = new JsonObject { ["tools"] = new JsonObject { ["listChanged"] = false } },
+                ["capabilities"] = new JsonObject { ["tools"] = new JsonObject { ["listChanged"] = _compactSession != null } },
                 ["serverInfo"] = new JsonObject { ["name"] = "k-lani-bot", ["version"] = ProductIdentity.DisplayVersion },
                 ["instructions"] = ServerInstructions()
             };
@@ -251,7 +252,7 @@ public sealed class McpGateway : IDisposable
         {
             if (_compactSession != null)
             {
-                return CompactGatewayTools.Instructions;
+                return _compactSession.ScreenTools.Listed ? CompactGatewayTools.Instructions : CompactGatewayTools.OnDemandInstructions;
             }
             if (_cartridgeSession != null)
             {
@@ -373,6 +374,10 @@ public sealed class McpGateway : IDisposable
                     ? Error(id, MethodNotFound, "Method not found.")
                     : new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result };
                 await SendAsync(frame);
+                if (_compactSession?.ScreenTools.TakeListChange() == true)
+                {
+                    await SendAsync(new JsonObject { ["jsonrpc"] = "2.0", ["method"] = "notifications/tools/list_changed" });
+                }
             }
             catch (ArgumentException ex)
             {
@@ -408,7 +413,7 @@ public sealed class McpGateway : IDisposable
         {
             if (_compactSession != null)
             {
-                return new JsonObject { ["tools"] = CompactGatewayTools.Descriptors() };
+                return new JsonObject { ["tools"] = _compactSession.ScreenTools.Descriptors() };
             }
             if (_cartridgeSession != null)
             {

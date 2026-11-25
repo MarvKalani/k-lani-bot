@@ -68,13 +68,14 @@ internal static class CompactProfileTransportCases
         Require(instructions.StartsWith("k-lani-bot is remote computer use", StringComparison.Ordinal)
             && instructions.Contains("Keep one MCP connection for a whole task", StringComparison.Ordinal)
             && instructions.Contains("Author missing task procedures", StringComparison.Ordinal)
-            && instructions.Contains("Call ui_info first;", StringComparison.Ordinal),
+            && instructions.Contains("Call ui_info first;", StringComparison.Ordinal)
+            && instructions.Contains("load_ui_tools", StringComparison.Ordinal),
             "Compact initialize names what the server is, the connection rule, the author role and first discovery call.");
-        var tools = replies[2]["result"]!["tools"]!.AsArray().OfType<JsonObject>().ToArray();
-        Require(tools.Length == 8 && tools.Any(tool => tool["name"]!.ToString() == "ui_act")
-            && tools.Any(tool => tool["name"]!.ToString() == "ui_input")
-            && tools.Any(tool => tool["name"]!.ToString() == "ui_apply")
-            && !tools.Any(tool => tool["name"]!.ToString() == "type_text"), "Raw native tools leaked into compact discovery.");
+        Require(replies[1]["result"]?["capabilities"]?["tools"]?["listChanged"]?.GetValue<bool>() == true,
+            "Compact initialize must announce tool list changes for on-demand screen tools.");
+        string[] tools = replies[2]["result"]!["tools"]!.AsArray().OfType<JsonObject>().Select(tool => tool["name"]!.ToString()).ToArray();
+        Require(tools.SequenceEqual(["ui_info", "cartridge_info", "cartridge_browse", "cartridge_call"]),
+            "Compact discovery must start with the routing tools only; raw native or screen tools leaked.");
         Require(replies[4]["result"]?["structuredContent"]?["function"]?["name"]?.ToString() == "Info.compatibility",
             "Native compatibility descriptor missing at the actual MCP boundary.");
         Require(replies[5]["error"]?["code"]?.GetValue<int>() == -32602,

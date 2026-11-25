@@ -254,8 +254,9 @@ This is a recommendation from a small single-application pilot, not a measured m
 3. **Connect your AI client to k-lani-bot.** Use the [native MCP configuration](docs/GETTING-STARTED.md#connect-your-mcp-client).
    Give the agent the [authoring instructions](docs/AGENT-AUTHORING.md#short-instruction-to-give-a-smaller-agent).
 
-In the compact profile, start with `ui_info`. Reuse a listed action through `cartridge_call`, or explore and author a missing
-one. Use the [multi-node routes](docs/AGENT-OPERATIONS.md#2-connect-to-the-correct-node) for registered-node selection.
+In the compact profile, start with `ui_info`. Reuse a listed action through `cartridge_call`, or list the screen tools with
+`load_ui_tools`, then explore and author a missing one. Routine reuse thus starts without the exploration tools' descriptions.
+Use the [multi-node routes](docs/AGENT-OPERATIONS.md#2-connect-to-the-correct-node) for registered-node selection.
 
 Self-contained builds include .NET. Building needs the SDK in [global.json](global.json); the native MCP needs no Node.js
 runtime. Node.js is used by optional development tooling. Your existing MCP client supplies the AI connection; k-lani-bot

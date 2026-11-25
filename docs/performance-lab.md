@@ -25,6 +25,8 @@ Missing measurement support does not imply missing node access.
 For a comparison operated from the current chat, register the private lab route in that client and refresh its MCP
 connection. Check the active tool list and `ui_info` after refresh; editing a server configuration does not retarget a
 running MCP process. The native compact route requires the UI tools and cartridge routing tools for stored-function reuse.
+A compact controller lists its screen tools only after `load_ui_tools`; start lab controllers with `--ui-tools all` so that
+an agent's tool allowlist and earlier measurements see the same tool list from the first request.
 A separate screenshot-only server exposes its image and physical-input tools; it must not expose mail data or the oracle.
 Keep model selection in the requested client: record the exact model identifier, effort and run-scoped usage. A CLI run
 with another model cannot stand in for the requested current-chat run. Local relay configuration and traces stay private.

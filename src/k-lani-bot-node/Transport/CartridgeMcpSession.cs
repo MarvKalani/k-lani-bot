@@ -23,6 +23,8 @@ internal sealed class CartridgeMcpSession(
     private readonly Dictionary<string, Binding> _bindings = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SelectedGatewayCartridge> _selected = new(StringComparer.Ordinal);
     private readonly Dictionary<string, GeneratedCartridgeSession> _generated = new(StringComparer.Ordinal);
+    // The node platform from an earlier capability reply; the catalog filters by it but never asks the node itself.
+    private readonly Dictionary<string, string> _platforms = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _selectionGate = new(1);
     private readonly CartridgeApplicationMcpFunctions _applicationMcpFunctions = new(library.DirectoryPath);
     private GatewayCartridges? _current;
@@ -120,6 +122,10 @@ internal sealed class CartridgeMcpSession(
     private async Task<JsonObject> NodeStatusAsync(string node, NodeTransportClient client, CancellationToken cancellation)
     {
         JsonObject response = await client.CallAsync(Tool.GetMachineCapabilities, new JsonObject(), cancellation);
+        if (response["capabilities"]?["platform"]?.ToString() is { } platform)
+        {
+            _platforms[node] = platform;
+        }
 
         var status = new JsonObject
         {
@@ -201,11 +207,11 @@ internal sealed class CartridgeMcpSession(
         if (name == CartridgeGatewayTools.BrowseName && !_selected.ContainsKey(node) && library.DefaultManifest == null
             && string.IsNullOrEmpty(arguments["path"]?.ToString()) && arguments["function"] == null)
         {
-            return library.Browse(GatewayCartridgeLibrary.CatalogPath);
+            return library.Browse(GatewayCartridgeLibrary.CatalogPath, _platforms.GetValueOrDefault(node));
         }
         if (name == CartridgeGatewayTools.BrowseName && IsCatalogPath(arguments["path"]?.ToString()))
         {
-            return library.Browse(arguments["path"]!.ToString());
+            return library.Browse(arguments["path"]!.ToString(), _platforms.GetValueOrDefault(node));
         }
         if (name == CartridgeGatewayTools.CallName && arguments["function"]?.ToString() == GatewayCartridgeLibrary.SelectFunction)
         {
@@ -318,6 +324,7 @@ internal sealed class CartridgeMcpSession(
             return new JsonObject { ["success"] = false, ["error"] = "No unique running cartridge target was found." };
         }
         CapabilityProbe probe = await AvailableAsync(client, cancellation);
+        _platforms[node] = probe.Platform;
         if (lookup.NoWindow)
         {
             return await IdentifyWithoutWindowAsync(node, client, probe, cancellation);

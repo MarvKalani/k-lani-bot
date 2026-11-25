@@ -13,6 +13,7 @@ public enum CartridgeValidation
 }
 
 // One cartridge, reduced to what the scanner needs to decide whether it can be used on an installed program.
+// Topics are the task branches of its functions (for example Use/Mail/Sort); the catalog derives its short summary from them.
 public sealed record CartridgeOffer(
     string CartridgeId,
     string CartridgeVersion,
@@ -25,7 +26,8 @@ public sealed record CartridgeOffer(
     CartridgeValidation Validation,
     bool ReleaseApproved,
     string[] EntryPoints,
-    string Path);
+    string Path,
+    string[]? Topics = null);
 
 // Use case: before an operator tries to remote-control an installed program, the question is "do we already
 // have a cartridge for it, for this version, for this operating system?". The catalogue reads the cartridges
@@ -133,6 +135,7 @@ public static class CartridgeCatalogue
         }
         TestedPlatform tested = SplitPlatform(target["tested_platform"]?.ToString());
         var entryPoints = document["entrypoints"]?.AsArray().OfType<JsonObject>().ToArray() ?? [];
+        JsonObject[] callable = entryPoints.Where(entry => entry["testing_only"]?.GetValue<bool>() != true).ToArray();
         return new CartridgeOffer(
             id,
             version,
@@ -144,12 +147,9 @@ public static class CartridgeCatalogue
             tested.Architecture,
             BestValidation(entryPoints),
             document["release_approved"]?.GetValue<bool>() == true,
-            entryPoints
-                .Where(entry => entry["testing_only"]?.GetValue<bool>() != true)
-                .Select(entry => entry["name"]?.ToString() ?? "")
-                .Where(name => name != "")
-                .ToArray(),
-            file);
+            callable.Select(entry => entry["name"]?.ToString() ?? "").Where(name => name != "").ToArray(),
+            file,
+            TopicsOf(callable));
     }
 
     private static CartridgeOffer? ReadPackage(JsonObject document, string file)
@@ -177,7 +177,13 @@ public static class CartridgeCatalogue
             CartridgeValidation.Unreviewed,
             false,
             entryPoints.Select(entry => entry["name"]?.ToString() ?? "").Where(name => name != "").ToArray(),
-            file);
+            file,
+            TopicsOf(entryPoints));
+    }
+
+    private static string[] TopicsOf(JsonObject[] entryPoints)
+    {
+        return entryPoints.Select(entry => entry["topic"]?.ToString() ?? "").Where(topic => topic != "").ToArray();
     }
 
     // The operating system and architecture a cartridge was tested on, split from its platform word.
