@@ -13,6 +13,9 @@ RUN dotnet publish src/k-lani-bot-node/k-lani-bot-node.csproj -c Release -f net1
     --self-contained true -p:PublishSingleFile=true -o /lab --nologo -warnaserror
 
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b AS desktop
+LABEL org.opencontainers.image.title="k-lani-bot-performance (desktop)" \
+      k-lani.used-by="k-lani-bot: scripts/measure-performance.sh via scripts/performance/docker_lab.py" \
+      k-lani.purpose="Desktop lab for measuring cartridge reuse against Computer Use; accepted images are pinned in a private lock"
 ENV DEBIAN_FRONTEND=noninteractive
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 # A dated, signed archive freezes dependency resolution, including transitive packages.
@@ -40,6 +43,9 @@ ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["/app/k-lani-bot-node", "--help"]
 
 FROM desktop AS mail
+LABEL org.opencontainers.image.title="k-lani-bot-performance (mail)" \
+      k-lani.used-by="k-lani-bot: scripts/measure-performance.sh via scripts/performance/docker_lab.py" \
+      k-lani.purpose="Mail lab with Thunderbird for the mail workloads of the performance measurements"
 USER root
 RUN apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends thunderbird evince tesseract-ocr \
     && dpkg-query -W -f='${Package}\t${Version}\n' > /usr/share/k-lani-bot-performance-packages.tsv \

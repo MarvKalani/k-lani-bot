@@ -13,6 +13,8 @@ case "$mode" in
     *) printf 'Unknown scanner mode.\n' >&2; exit 2 ;;
 esac
 command -v docker >/dev/null || { printf 'Release secret scan requires Docker with the pinned Gitleaks image; core k-lani-bot has no Gitleaks runtime dependency.\n' >&2; exit 2; }
+docker image inspect "$image" > /dev/null 2>&1 \
+    || { printf 'The pinned Gitleaks image is missing locally; run scripts/install-git-guards.sh to pull it again.\n' >&2; exit 2; }
 docker run --pull never --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
     --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,noexec,nosuid,size=32m \
     --mount "type=bind,src=$repo_root,dst=/repo,readonly" --workdir /repo "$image" \

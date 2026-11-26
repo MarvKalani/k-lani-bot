@@ -10,6 +10,9 @@ RUN dotnet publish src/k-lani-bot-node/k-lani-bot-node.csproj -c Release -f net1
     -p:TargetFrameworks=net10.0 --self-contained true -o /node --nologo -warnaserror
 
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b AS runtime
+LABEL org.opencontainers.image.title="k-lani-bot-runtime" \
+      k-lani.used-by="k-lani-bot: scripts/measure-performance.sh via scripts/performance/runtime_lab.py" \
+      k-lani.purpose="Self-contained node with Mousepad for native-runtime lab runs"
 ENV DEBIAN_FRONTEND=noninteractive
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 RUN rm -f /etc/apt/sources.list.d/ubuntu.sources \

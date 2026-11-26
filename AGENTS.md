@@ -114,6 +114,9 @@ A value that cannot occur ends in `throw new UnreachableException()`, which KLB0
 - Run `scripts/format.sh` before staging and `scripts/format.sh --check` before committing.
 - Run `scripts/build.sh --check`; warnings are errors for every project. Do not add blanket warning suppressions.
 - Commit hooks validate the staged snapshot; CI validates the committed source. Do not bypass the checks.
+- Every Dockerfile stage that becomes an image names who uses it and why in `k-lani.used-by` and `k-lani.purpose` labels;
+  `scripts/format.sh --check` enforces it. A pulled image that hooks or scripts run gets a `k-lani-bot-required/...` tag.
+  Before deleting a Docker image, read its labels and search the projects for its name: no container using it does not mean unused.
 - A regression reports a failed check with its message and exit code 1. An exception left unhandled aborts the process
   and leaves a core dump of about 20 MB per red run. `scripts/check.sh` disables core dumps for its children; start a
   single regression by hand with `ulimit -c 0`, and give a new regression entry point a guard that returns 1.

@@ -273,6 +273,8 @@ public static class Program
             // Style, not publication safety: it needs no Git history and no asset policy.
             if (mode == "line-length")
                 return LineLengthPolicy.Run(root);
+            if (mode == "image-labels")
+                return ImageLabelPolicy.Run(root);
             string policyRoot = Path.GetFullPath(Option(args, "--policy-root") ?? root);
             string gitDirectory = Path.GetFullPath(Path.Combine(root, GitText(root, "rev-parse", "--git-common-dir").Trim()));
             var scan = new GuardScan(

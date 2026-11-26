@@ -43,6 +43,12 @@ if [[ ${#verify_arguments[@]} -gt 0 ]]; then
         printf 'Lines over 140 characters found. Break them into named steps; see the file:line list above.\n' >&2
         exit 1
     fi
+    # An image that does not name its users looks unused to anyone who cleans up Docker.
+    if ! dotnet run --project "$repo_root/tools/RepositoryGuard/RepositoryGuard.csproj" --verbosity quiet -- \
+        --repo "$format_root" --mode image-labels > /dev/null; then
+        printf 'Dockerfile stages without k-lani.used-by and k-lani.purpose labels found; see the list above.\n' >&2
+        exit 1
+    fi
 fi
 
 # Folder formatting has no WINDOWS preprocessor symbol. Validate that branch

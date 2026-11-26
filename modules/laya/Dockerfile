@@ -28,7 +28,10 @@ ENV PATH=/opt/laya/bin:$PATH HF_HOME=/models/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OF
     LAYA_REVISION=${MODEL_REVISION} LAYA_MODELS=multilingual LAYA_DEVICE=cpu \
     LAYA_PRELOAD=1 LAYA_MAX_LOADED=1 LAYA_THREADS=2 LAYA_MAX_CONCURRENT=2 LAYA_MAX_TOKEN_BUDGET=8192 \
     LAYA_HOST=0.0.0.0 LAYA_PORT=8000 LAYA_LOG_LEVEL=warning
-LABEL org.opencontainers.image.source="https://github.com/NandhaKishorM/laya" \
+LABEL org.opencontainers.image.title="k-lani-bot-laya" \
+      k-lani.used-by="k-lani-bot: modules/laya, optional and started by the operator" \
+      k-lani.purpose="Optional isolated CPU service for the Laya multilingual model" \
+      org.opencontainers.image.source="https://github.com/NandhaKishorM/laya" \
       org.opencontainers.image.revision="${LAYA_COMMIT}" k-lani-bot.model-revision="${MODEL_REVISION}"
 USER 10001:10001
 EXPOSE 8000

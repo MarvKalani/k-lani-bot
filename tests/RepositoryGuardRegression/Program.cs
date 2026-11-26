@@ -295,6 +295,26 @@ try
     File.WriteAllText(Path.Combine(root, "src", "long.cs"), "ok\n" + new string('x', 141) + "\n");
     var tooLong = Guard("line-length");
     Check(tooLong.Exit == 1 && tooLong.Output.Contains("\"Line\":2"), "A 141-character line did not fail the line-length mode.");
+    const string labelled = "LABEL k-lani.used-by=\"p: s.sh\" \\\n      k-lani.purpose=\"tests\"\n";
+    Check(ImageLabelPolicy.Inspect("Dockerfile", "FROM sdk AS build\nRUN make\nFROM base\n" + labelled).Count == 0,
+        "A labelled final stage after an unlabelled build stage was reported.");
+    var unlabelled = ImageLabelPolicy.Inspect("Dockerfile", "FROM base\nLABEL k-lani.used-by=\"p: s.sh\"\n");
+    Check(unlabelled.Count == 1 && unlabelled[0].MissingLabel == ImageLabelPolicy.PurposeLabel && unlabelled[0].Line == 1,
+        "A stage without a purpose label was not reported at its FROM line.");
+    var derived = ImageLabelPolicy.Inspect("Dockerfile", "FROM base AS desktop\n" + labelled + "FROM desktop AS mail\nRUN x\n");
+    Check(derived.Count == 2 && derived.All(finding => finding.Line == 4),
+        "A stage that inherits another stage's labels was accepted.");
+    Check(ImageLabelPolicy.Inspect("Dockerfile", "FROM base\nRUN echo k-lani.purpose=x \\\n    k-lani.used-by=y\n").Count == 2,
+        "Label names in a RUN command were taken for labels.");
+    Directory.CreateDirectory(Path.Combine(root, "docker"));
+    Directory.CreateDirectory(Path.Combine(root, ".claude", "worktrees", "copy"));
+    File.WriteAllText(Path.Combine(root, "docker", "Dockerfile.node"), "FROM base\n" + labelled);
+    File.WriteAllText(Path.Combine(root, ".claude", "worktrees", "copy", "Dockerfile"), "FROM base\n");
+    Check(Guard("image-labels").Exit == 0, "A labelled tree failed, or a Dockerfile in a hidden worktree was scanned.");
+    File.WriteAllText(Path.Combine(root, "docker", "app.Dockerfile"), "FROM base\n");
+    var missingLabels = Guard("image-labels");
+    Check(missingLabels.Exit == 1 && missingLabels.Output.Contains("docker/app.Dockerfile"),
+        "An unlabelled Dockerfile did not fail the image-labels mode.");
     Console.WriteLine($"{checks} repository publication guard checks passed.");
 }
 finally { Directory.Delete(root, true); }

@@ -11,6 +11,9 @@ RUN dotnet publish src/k-lani-bot-node/k-lani-bot-node.csproj -c Release -f net1
     -p:TargetFrameworks=net10.0 -o /publish -warnaserror --nologo
 
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+LABEL org.opencontainers.image.title="k-lani-bot-actuator:local" \
+      k-lani.used-by="k-lani-bot: scripts/check.sh, scripts/test-orcaslicer.sh, scripts/prepare-public-security-review.sh" \
+      k-lani.purpose="Sandboxed Linux node for the regression tests; base of the OrcaSlicer test image; rebuilt by those scripts"
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     xvfb openbox xdotool xclip scrot wmctrl dbus-x11 libglib2.0-bin at-spi2-core libatspi2.0-0 libatk-bridge2.0-0 \
