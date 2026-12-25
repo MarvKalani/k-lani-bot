@@ -186,6 +186,7 @@
     <Compile Include="../../src/k-lani-bot-node/Transport/CartridgeMcpSession.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/GatewayNodeFunctions.cs" />
     <Compile Include="../../src/k-lani-bot-node/Updates/NodeUpdateManifest.cs" />
+    <Compile Include="../../src/k-lani-bot-node/Transport/ServerApplicationBuilder.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/StdioWorkerLoop.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/TransportFailure.cs" />
     <Compile Include="../../src/k-lani-bot-node/Transport/WorkerEnvironment.cs" />

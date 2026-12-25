@@ -14,7 +14,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace KLaniBot.Transport;
 
@@ -59,8 +58,7 @@ public static class NodeServer
 
     private static WebApplication BuildApplication(IPAddress address, int port, bool quic, ServerCertificates certificates)
     {
-        var builder = WebApplication.CreateSlimBuilder();
-        builder.Logging.ClearProviders();
+        WebApplicationBuilder builder = ServerApplicationBuilder.Create();
         builder.WebHost.ConfigureKestrel(options =>
         {
             options.Listen(address, port, listener =>

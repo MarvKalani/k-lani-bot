@@ -96,6 +96,8 @@ try
         }
         catch (SocketException) { await Task.Delay(50); }
     }
+    if (OperatingSystem.IsLinux())
+        Check(KLaniBot.DirectoryWatches.Count(server.Id) == 0, "The node server watches directories.");
     string registry = Path.Combine(state, "nodes.json");
     async Task<JsonObject[]> Call(JsonObject[] requests, bool h2 = false, string? nodes = null)
     {

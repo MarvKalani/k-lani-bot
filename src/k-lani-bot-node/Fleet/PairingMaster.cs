@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace KLaniBot.Fleet;
 
@@ -132,8 +131,7 @@ public sealed class PairingMaster
 
     private static WebApplication BuildApplication(IPAddress address, int port, ServerCertificates certificates, int maximumNodes)
     {
-        var builder = WebApplication.CreateSlimBuilder();
-        builder.Logging.ClearProviders();
+        WebApplicationBuilder builder = ServerApplicationBuilder.Create();
         builder.WebHost.ConfigureKestrel(options =>
         {
             options.Listen(address, port, listener =>

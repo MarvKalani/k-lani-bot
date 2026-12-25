@@ -227,6 +227,7 @@ internal static partial class Program
         string nodeState = Path.Combine(temporary, "managed-node");
         using var master = new MasterProcess(binary, masterState, FreePort());
         await master.WaitForAsync("k-lani-bot Master ");
+        Check(DirectoryWatches.Count(master.ProcessId) == 0, "The pairing master watches no directories.");
         string invitationPath = Path.Combine(temporary, "deployment-invite.json");
         string config = await EnrollAsync(
             binary, masterState, invitationPath, nodeState, Path.Combine(temporary, "managed-workspace"),
@@ -747,6 +748,8 @@ internal static partial class Program
                 _lines.Writer.TryComplete();
             });
         }
+
+        public int ProcessId => _process.Id;
 
         public async Task<string> WaitForAsync(string prefix)
         {

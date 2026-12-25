@@ -13,8 +13,8 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 // Every transport failure used to read "Transport unavailable", whatever the cause. Each case here
 // produces one cause for real (a TLS server, a silent port, a closed port, a bad credential file)
@@ -27,6 +27,7 @@ internal static class TransportFailureCases
     public static async Task<int> RunAsync(string temporaryRoot)
     {
         var checks = new Checks("Transport failure");
+        CheckServersReadNoSettingsFiles(checks);
         string root = Path.Combine(temporaryRoot, "transport-failures");
         Directory.CreateDirectory(root);
         using X509Certificate2 pinned = CreateAuthority("pinned fixture CA");
@@ -58,6 +59,14 @@ internal static class TransportFailureCases
         checks.That(diagnostics.Contains("Transport failure (timeout)", StringComparison.Ordinal), "the cause goes to standard error");
         checks.That(!diagnostics.Contains("MARKER", StringComparison.Ordinal), "the credential is not written to standard error");
         return checks.Passed;
+    }
+
+    // A settings file source watches the working directory with all its subdirectories, which is "/" for a login service.
+    private static void CheckServersReadNoSettingsFiles(Checks checks)
+    {
+        WebApplicationBuilder builder = ServerApplicationBuilder.Create();
+        IConfigurationBuilder configuration = builder.Configuration;
+        checks.That(!configuration.Sources.OfType<FileConfigurationSource>().Any(), "a server watches no settings files");
     }
 
     private static async Task CheckCredentialFailuresAsync(Checks checks, FixtureCase fixture, FixtureServer server, string root)
@@ -370,8 +379,7 @@ internal static class TransportFailureCases
         public static async Task<FixtureServer> StartAsync(X509Certificate2 certificate)
         {
             var fixture = new FixtureServer(certificate);
-            WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
-            builder.Logging.ClearProviders();
+            WebApplicationBuilder builder = ServerApplicationBuilder.Create();
             builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0, listen =>
             {
                 listen.Protocols = HttpProtocols.Http2;

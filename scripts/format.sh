@@ -49,6 +49,12 @@ if [[ ${#verify_arguments[@]} -gt 0 ]]; then
         printf 'Dockerfile stages without k-lani.used-by and k-lani.purpose labels found; see the list above.\n' >&2
         exit 1
     fi
+    # These ASP.NET builders watch the working directory recursively: the whole disk when a login service starts in "/".
+    if grep -rnE '(WebApplication\.Create(Slim)?Builder|WebApplication\.Create|Host\.Create(Default|Application)Builder)\(' \
+        --include='*.cs' --exclude-dir=bin --exclude-dir=obj src tests tools >&2; then
+        printf 'Use ServerApplicationBuilder.Create() instead of the ASP.NET builders listed above.\n' >&2
+        exit 1
+    fi
 fi
 
 # Folder formatting has no WINDOWS preprocessor symbol. Validate that branch

@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/k-lani-bot-node/k-lani-bot-node.csproj" AdditionalProperties="TargetFrameworks=net10.0" />
+    <Compile Include="../Shared/DirectoryWatches.cs" />
     <Compile Include="../Shared/PrivateGuiSession.cs" />
   </ItemGroup>
 </Project>
