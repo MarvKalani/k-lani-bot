@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the npm packages of one pushed commit: the k-lani-bot launcher and one binary package per published platform.
 # The binaries come from a clean export of that commit, carry no debug symbols or local paths, and are scanned for private
-# traces before packing. Nothing is published; the owner runs npm publish after reviewing .artifacts/npm/<version>/.
+# traces before packing. This script publishes nothing; .github/workflows/npm-publish.yml
+# runs it for a GitHub release and uploads the result.
 #
 #   scripts/npm-pack.sh <npm-version> <commit>      for example: scripts/npm-pack.sh 0.2610.609-alpha.3 $(git rev-parse HEAD)
 set -euo pipefail

@@ -60,6 +60,17 @@ A fresh public history does not erase private development evidence. Historical b
 records can identify pre-publication commits retained in the maintainer's private archive. They describe their recorded
 build and date, not an acceptance of a newer binary. Do not relabel old receipts with the new initial commit.
 
+## npm packages
+
+Publishing a GitHub release uploads its npm packages: [the workflow](../.github/workflows/npm-publish.yml) accepts only a tag
+on `main` whose commit passed both release checks, builds with `scripts/npm-pack.sh`, starts the packed Linux binary and
+publishes the platform packages before the launcher. The tag `v0.2610.0609-alpha.4` becomes the npm version
+`0.2610.609-alpha.4`, tagged `latest`. A version already on npm is skipped, so a failed run can be repeated.
+
+No npm token is stored. Each of the three packages names this repository and `npm-publish.yml` as its trusted publisher with
+direct publishing allowed; npm drops a new entry that has not published within two days. To try a build without uploading, run
+`gh workflow run npm-publish.yml -f tag=<tag>`; `-f publish=true` uploads an existing release.
+
 ## Optional local Linux candidate acceptance
 
 This section preserves the existing Linux verification route for development. It is not part of the selected public

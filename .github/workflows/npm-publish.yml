@@ -1,0 +1,106 @@
+# Publishes the npm packages of a GitHub release. npm trusts this file by its name (trusted publisher), so no npm token is
+# stored anywhere; renaming the file breaks publishing until the three packages on npmjs.com name the new one.
+name: Publish npm packages
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, for example v0.2610.0609-alpha.4
+        required: true
+      publish:
+        description: Upload to npm (off builds and tests the packages only)
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Accept only a tagged commit of main that passed the release checks
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]] || { echo "Not a release tag: $TAG" >&2; exit 1; }
+          # npm versions carry no leading zeros: v0.2610.0609-alpha.4 is published as 0.2610.609-alpha.4.
+          version="$((10#${BASH_REMATCH[1]})).$((10#${BASH_REMATCH[2]})).$((10#${BASH_REMATCH[3]}))${BASH_REMATCH[4]}"
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" origin/main || { echo "$TAG is not on main." >&2; exit 1; }
+          passed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?filter=all" \
+            --jq '.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success") | .name')
+          for check in publication-guard build-and-regression; do
+            grep -qx "$check" <<< "$passed" || { echo "$check has not passed for $commit." >&2; exit 1; }
+          done
+          printf 'version=%s\ncommit=%s\n' "$version" "$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.404
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build the packages
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+        run: |
+          # The private term list protects builds on a maintainer's machine; this runner has no private names.
+          echo '# GitHub runner' > .git/info/repository-guard-private-terms
+          scripts/npm-pack.sh "$VERSION" "$COMMIT"
+          mv ".artifacts/npm/$VERSION" packages
+      - name: Start the packed Linux binary
+        run: |
+          mkdir "$RUNNER_TEMP/try"
+          tar -xzf packages/k-lani-bot-linux-x64-*.tgz -C "$RUNNER_TEMP/try"
+          "$RUNNER_TEMP/try/package/bin/k-lani-bot-node" --init --workspace "$RUNNER_TEMP/try/workspace" \
+            --state "$RUNNER_TEMP/try/state" --node release-check --scopes observe > /dev/null
+          test -s "$RUNNER_TEMP/try/state/node.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: |
+            packages/*.tgz
+            packages/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: pack
+    if: github.event_name == 'release' || inputs.publish
+    runs-on: ubuntu-24.04
+    # Only this job may identify itself to npm, and it runs no code of the repository.
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+      - name: Publish the binaries first, then the launcher that depends on them
+        run: |
+          sha256sum -c SHA256SUMS
+          for package in k-lani-bot-linux-x64 k-lani-bot-win32-x64 k-lani-bot; do
+            file=$(ls ./"$package"-[0-9]*.tgz)
+            name_and_version=$(tar -xzOf "$file" package/package.json | node -p \
+              'const manifest = JSON.parse(require("node:fs").readFileSync(0, "utf8")); `${manifest.name}@${manifest.version}`')
+            if [[ -n "$(npm view "$name_and_version" version 2> /dev/null)" ]]; then
+              echo "$name_and_version is already on npm."
+              continue
+            fi
+            npm publish "$file" --tag latest --access public
+          done
